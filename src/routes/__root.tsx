@@ -1,10 +1,27 @@
 import { HeadContent, Scripts, createRootRoute } from "@tanstack/react-router"
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools"
 import { TanStackDevtools } from "@tanstack/react-devtools"
-
 import appCss from "../styles.css?url"
+import { AppSidebar } from "@/components/app-sidebar"
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
+import { SiteHeader } from "@/components/site-header"
+import { TooltipProvider } from "@/components/ui/tooltip"
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { z } from "zod"
+
+export const tableURLSearchSchema = z.object({
+  page: z.number().catch(1).nullable().optional(),
+  pageSize: z.number().catch(10).nullable().optional(),
+  globalFilter: z.string().catch("").nullable().optional(),
+  sorting: z
+    .array(z.object({ id: z.string(), desc: z.boolean() }))
+    .catch([])
+    .nullable()
+    .optional(),
+})
 
 export const Route = createRootRoute({
+  validateSearch: tableURLSearchSchema,
   head: () => ({
     meta: [
       {
@@ -27,6 +44,7 @@ export const Route = createRootRoute({
   }),
   shellComponent: RootDocument,
 })
+const queryClient = new QueryClient()
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   return (
@@ -35,7 +53,24 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <HeadContent />
       </head>
       <body>
-        {children}
+        <QueryClientProvider client={queryClient}>
+          <TooltipProvider>
+            <SidebarProvider
+              style={
+                {
+                  "--sidebar-width": "calc(var(--spacing) * 72)",
+                  "--header-height": "calc(var(--spacing) * 12)",
+                } as React.CSSProperties
+              }
+            >
+              <AppSidebar variant="inset" />
+              <SidebarInset>
+                <SiteHeader />
+                {children}
+              </SidebarInset>
+            </SidebarProvider>
+          </TooltipProvider>
+        </QueryClientProvider>
         <TanStackDevtools
           config={{
             position: "bottom-right",
